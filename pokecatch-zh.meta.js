@@ -2,7 +2,7 @@
 // @name PokeCatch 星轨演算室
 // @namespace local.pokecatch.battle-simulator
 // @author yybdpq · GPT、Aloha、Slime
-// @version 4.54.0
+// @version 4.55.0
 // @description 团队首领支持派遣精灵参选和五阶候选统计。地下通道保留手动优先配队、自动排班及锁队。
 
 // @match https://pokecatch-online.app/*

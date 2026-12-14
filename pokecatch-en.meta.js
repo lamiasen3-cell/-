@@ -2,7 +2,7 @@
 // @name PokeCatch Star Lab EN
 // @namespace local.pokecatch.battle-simulator
 // @author yybdpq · GPT、Aloha、Slime
-// @version 4.54.0
+// @version 4.55.0
 // @description Boss, raid and team planner. English interface.
 
 // @match https://pokecatch-online.app/*
