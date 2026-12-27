@@ -2,8 +2,8 @@
 // @name PokeCatch 星轨演算室
 // @namespace local.pokecatch.battle-simulator
 // @author yybdpq · GPT、Aloha、Slime
-// @version 4.61.2
-// @description 地下通道排班显示实际线程和各阶段耗时，优化候选筛选和存档传输，复验按固定顺序分配。自动派遣避开冒险队。支持双源检查更新。
+// @version 4.61.3
+// @description 适配游戏 v0.6.342 地下通道历史最高层，修复智能排班只推荐第 1 层，显示可选起点上限。保留锁队和筛选，支持双源检查更新。
 
 // @match https://pokecatch-online.app/*
 // @match https://*.pokecatch-online.app/*
