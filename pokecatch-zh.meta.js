@@ -2,8 +2,8 @@
 // @name PokeCatch 星轨演算室
 // @namespace local.pokecatch.battle-simulator
 // @author yybdpq · GPT、Aloha、Slime
-// @version 4.61.3
-// @description 适配游戏 v0.6.342 地下通道历史最高层，修复智能排班只推荐第 1 层，显示可选起点上限。保留锁队和筛选，支持双源检查更新。
+// @version 4.61.4
+// @description 修复推荐队伍中借用好友精灵的实际口味读取。区分无口味与口味未知，刷新好友后重新模拟生效。
 
 // @match https://pokecatch-online.app/*
 // @match https://*.pokecatch-online.app/*

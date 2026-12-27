@@ -1,10 +1,16 @@
 # 星轨演算室
 
-[国内下载站](https://lib.daliulian.top/) · [Windows 覆盖更新包](https://raw.githubusercontent.com/lamiasen3-cell/-/main/StarLab-Windows-4.61.3.zip) · [纯 ZIP](https://raw.githubusercontent.com/lamiasen3-cell/-/main/StarLab-Chrome-4.61.3.zip) · [油猴脚本](https://raw.githubusercontent.com/lamiasen3-cell/-/main/pokecatch-zh.user.js)
+[国内下载站](https://lib.daliulian.top/) · [Windows 覆盖更新包](https://raw.githubusercontent.com/lamiasen3-cell/-/main/StarLab-Windows-4.61.4.zip) · [纯 ZIP](https://raw.githubusercontent.com/lamiasen3-cell/-/main/StarLab-Chrome-4.61.4.zip) · [油猴脚本](https://raw.githubusercontent.com/lamiasen3-cell/-/main/pokecatch-zh.user.js)
+
+## 4.61.4 好友口味
+
+更新后打开星轨，点「刷新好友」，再重新模拟。推荐队伍会显示好友精灵的口味加减值。「无口味」表示游戏未赋予加减值，「口味未知」表示无法确认，模拟按无加成估算。新增的 friend.js 仅在匹配的游戏页面读取编队时运行，未增加网站访问范围。
 
 ## Windows 覆盖更新
 
-扩展 4.61.3    更新器 1.0.0    适用 Windows 10 / 11，建议 .NET Framework 4.8
+扩展 4.61.4    更新器 1.1.0    适用 Windows 10 / 11，建议 .NET Framework 4.8
+
+本版修复好友口味。更新后，点「刷新好友」再重新模拟。旧更新器 1.0.0 会拦截新增文件，请先换用本包的 1.1.0。
 
 ### 已经在用独立版
 
@@ -19,10 +25,10 @@
 
 ### 更新与恢复
 
-程序从 lib.daliulian.top 和 GitHub 检查公开版本。下载纯 ZIP 后核对 SHA-256、文件清单、版本及权限。两边同版本校验值不同会中止。仅一个来源可用时会明确显示。旧版备份保存在插件目录的「星轨备份」子目录。需要还原时，请先保存游戏并停止任务，将对应时间的备份 ZIP 解压覆盖原目录，重新加载扩展并刷新页面。
-更新器不读取或上传游戏存档，不常驻，不自动修改浏览器配置，不需要管理员权限。它只处理现有的 8 个扩展文件，更新器本身不会自动替换。旧版后台测试包或文件结构已变时，请手动更新。程序未做 Windows 代码签名，系统可能提示未知发布者。可在 GitHub 查看源代码与校验值，也可继续使用纯 ZIP。
+程序从 lib.daliulian.top 和 GitHub 检查公开版本。下载纯 ZIP 后核对 SHA-256、文件清单、版本及权限。两边同版本校验值不同会中止。仅一个来源可用时会明确显示。旧版备份保存在插件目录的「星轨备份」子目录。需要还原时，请先保存游戏并停止任务，将对应时间的备份 ZIP 解压覆盖原目录（退回 4.61.3 或更早版本时，将新版新增的 friend.js 移出插件目录），重新加载扩展并刷新页面。
+更新器不读取或上传游戏存档，不常驻，不自动修改浏览器配置，不需要管理员权限。它只处理清单所列的扩展文件。4.61.4 在原有 8 个文件的基础上新增 friend.js，更新器本身不会自动替换。旧版后台测试包或文件结构已变时，请手动更新。程序未做 Windows 代码签名，系统可能提示未知发布者。可在 GitHub 查看源代码与校验值，也可继续使用纯 ZIP。
 
 [更新器源码和编译方法](StarLabUpdater.cs)
 
-- Windows ZIP 的 SHA-256 为 `ee060a3664af3e2b39211bb955452764b5d640b66a365808fbd5112d4957e6c8`
-- 更新器 EXE 的 SHA-256 为 `6398fa3bf9ab6cde2c3949a4e0da8cda036b05636bcd0b5704b119d90090b188`
+- Windows ZIP 的 SHA-256 为 06e5f8e6717959af13d1abb31e4ea3380632c01c89b09f1e3f6a61d2bb801c46
+- 更新器 EXE 的 SHA-256 为 4588f8418056caf5d252766eb5497c5988fe8971ac7b555df403f358c8310f41

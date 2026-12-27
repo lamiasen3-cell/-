@@ -2,8 +2,8 @@
 // @name PokeCatch 星轨演算室
 // @namespace local.pokecatch.battle-simulator
 // @author yybdpq · GPT、Aloha、Slime
-// @version 4.61.3
-// @description 适配游戏 v0.6.342 地下通道历史最高层，修复智能排班只推荐第 1 层，显示可选起点上限。保留锁队和筛选，支持双源检查更新。
+// @version 4.61.4
+// @description 修复推荐队伍中借用好友精灵的实际口味读取。区分无口味与口味未知，刷新好友后重新模拟生效。
 
 // @match https://pokecatch-online.app/*
 // @match https://*.pokecatch-online.app/*
@@ -3392,10 +3392,11 @@ const StarLend=(()=>{
  const liveTastes=new Map(),stats=['atk','def','spa','spd','spe'];
  const sameMon=(m,v)=>m?.uid===v?.uid&&+m.id===+v.id&&+m.level===+v.level&&
    !!m.shiny===!!v.shiny&&+(m.rank||0)===+(v.rank||0);
- function loanTaste(source){
+ function loanTaste(source,confirmed=false){
   const raw=source?.taste,unknown={tasteUnknown:true,loanTasteKey:'?'};
-  if(raw===null&&!source.tasteUnknown)return {tasteUnknown:false,loanTasteKey:'-'};
-  if(!raw||!stats.includes(raw.h)||source.tasteUnknown)return unknown;
+  if((raw===null||confirmed&&raw===undefined)&&!source.tasteUnknown)return {taste:null,tasteUnknown:false,loanTasteKey:'-'};
+  if(!raw||typeof raw!=="object"||Array.isArray(raw)||!stats.includes(raw.h)||source.tasteUnknown)return unknown;
+  if(raw.up!=null&&(Array.isArray(raw.up)||typeof raw.up!=='object'))return unknown;
   const up={},pairs=Object.entries(raw.up||{});
   if(pairs.length>2||!Number.isFinite(+(raw.n||0)))return unknown;
   for(const [stat,v] of pairs){
@@ -3409,10 +3410,6 @@ const StarLend=(()=>{
   return result.loanTasteKey!=null?result.loanTasteKey!==live.loanTasteKey:
     !!result.tasteUnknown!==!!live.tasteUnknown||(!live.tasteUnknown&&!!live.taste)
  }
- // v0.6.311 renders its count with FriendLend.offers().filter(...). The game
- // keeps the list in its UI closure and omits taste from the resulting HTML.
- // Observe only that synchronous render, restoring the original method before
- // processing the matches. Never leave a listener on game data between calls.
  function renderOffers(render){
   let proto,descriptor,hook,captured;
   function restore(){
@@ -3421,12 +3418,12 @@ const StarLend=(()=>{
   function readFilter(){
    try{
     const first=Array.isArray(this)&&this[0];
-    if(first?.lent&&borrowed(first)&&first.uid==='f:'+first.lent.from+':'+first.lent.u){
+    if(first?.lent&&this.length<=4096&&borrowed(first)&&first.uid==='f:'+first.lent.from+':'+first.lent.u){
      restore();
      const rows=new Map();
      for(const m of this){
       if(!m?.lent||!borrowed(m)||m.uid!=='f:'+m.lent.from+':'+m.lent.u||!m.id||!m.level)continue;
-      rows.set(m.uid,{uid:m.uid,id:+m.id,level:+m.level,rank:+m.rank||0,shiny:!!m.shiny,...loanTaste(m)})
+      rows.set(m.uid,{uid:m.uid,id:+m.id,level:+m.level,rank:+m.rank||0,shiny:!!m.shiny,...loanTaste(m,true)})
      }
      captured=rows
     }
@@ -3451,7 +3448,7 @@ const StarLend=(()=>{
   if(!report)return {...copy,...loanTaste(m)};
   if(!sameMon(report,m))return {...copy,...loanTaste(null)};
   const {tasteUnknown,loanTasteKey}=report;
-  return {...copy,tasteUnknown,loanTasteKey,...report.taste?{taste:{...report.taste,up:{...report.taste.up}}}:{}}
+  return {...copy,tasteUnknown,loanTasteKey,...report.taste?{taste:{...report.taste,up:{...report.taste.up}}}:loanTasteKey==='-'?{taste:null}:{}}
  }
  function scope(s){
   const next=JSON.stringify([s.trainer?.id,s.trainer?.since,paris.format()]);
@@ -3482,7 +3479,7 @@ const StarLend=(()=>{
    const visible=new Set([...ok.keys(),...[...picker.querySelectorAll('#evt-team [data-uid]')].map(n=>n.dataset.uid)]);
    for(const uid of visible){
     const row=reports.get(uid);
-    if(row&&(!ok.has(uid)||sameMon(ok.get(uid),row)))liveTastes.set(uid,row);
+    if(row)liveTastes.set(uid,row);
     else liveTastes.delete(uid)
    }
   }
@@ -3512,6 +3509,11 @@ const StarLend=(()=>{
   if(!button||button.closest('[hidden]'))return false;
   observe();
   if(go&&!button.classList.contains('on'))button.click();
+  const field=picker.querySelector('#evt-search');
+  if(!reading&&!starPageJob&&field&&button.classList.contains('on')&&!picker.querySelector('#evt-lend')?.hidden){
+   const reports=renderOffers(()=>field.dispatchEvent(new Event('input',{bubbles:true})));
+   return scan(picker,reports||new Map())
+  }
   return scan(picker);
  }
  // Read a complete list, including games that redraw the tab buttons after a click.
@@ -3559,7 +3561,7 @@ const StarLend=(()=>{
   scope(local());
   if(reading)return reading;
   const p=document.querySelector('#evt-pick.open');
-  if(!force&&!p&&mode===readFor&&Date.now()-readAt<90000&&pool(local()).length)return true;
+  if(!force&&!p&&mode===readFor&&Date.now()-readAt<90000&&pool(local()).length&&!pool(local()).some(m=>m.tasteUnknown))return true;
   if(starPageJob)return false;
   const job=starPageJob={kind:'friends'},start=epoch,owner=key;
   const alive=()=>starPageJob===job&&start===epoch&&owner===key;
@@ -3611,7 +3613,7 @@ const StarLend=(()=>{
    const cap=v.mode==='under'?1:v.isRaid?.()?4:1;
    const label=cap===4?'异色团战最多借 4 只':'每队最多借 1 只';
    v.note.textContent=saved?(v.policy?'按已保存编队借用 · 不替换队员':'按已选阵容测试'):v.box.checked?label+' · '+(issue?issue+(n?' · '+n+' 只':''):n?'已读 '+n+' 只 · 有口味 '+flavors+(unknown?' · 未知 '+unknown:''):readAt?'暂无可借精灵':'模拟时自动读取'):n?'已读 '+n+' 只 · 勾选参选':label;
-   v.row.title='开启后模拟时自动读取，刷新可立即重读游戏编队里的好友列表，仅本页保留。仅收藏只筛自有精灵。借用品种、地区和每日使用情况会在模拟时复核。有口味的好友使用实际加减值。口味未知时按无加成估算。';
+   v.row.title='开启后模拟时自动读取，刷新可立即重读游戏编队里的好友列表，仅本页保留。仅收藏只筛自有精灵。借用品种、地区和每日使用情况会在模拟时复核。有口味的好友使用实际加减值。无口味表示游戏未提供加成，口味未知时按无加成估算，可刷新好友后重算。';
   }
  }
  function mount(mode,opts={}){
@@ -3836,7 +3838,7 @@ async function checkVersion(manual=false){
  const shapeRaw=formNames[m.id]||(m.id===493||m.id>=49301&&m.id<=49317?arceus[m.id===493?0:m.id-49300]+'属性':''); let shape=shapeRaw,name=typeof m.name==='string'?m.name:String(m.name??'');const tail=name.match(/[（(]([^（）()]+)[）)]\s*$/);if(tail){if(!shape)shape=tail[1];name=name.slice(0,tail.index).trim();}if(shape&&name===shape)shape='';if(MEGA_IDS.has(m.id)||String(m.uid||'').includes(':mega:'))name='（超）'+name;if(m.lent){const tag=el('small','','借 · '+(m.lent.name||'好友').split('#')[0]);tag.style.cssText='display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;max-width:100%;color:#d64186;background:#ffe0ec;border-radius:5px;padding:1px 4px;font-weight:bold';tag.title='好友借用'+(m.tasteUnknown?' · 未读取口味，按无口味试算':'')+(m.friendTier?' · 友谊 '+m.friendTier+' 级':'');n.append(tag)}n.append(el('b','sim-mon-name',name),el('small','sim-mon-form',(m.id===493||m.id>=49301&&m.id<=49317)?'No.'+m.id+' · '+shape:shape||'No.'+m.id),el('span','sim-mon-meta','Lv.'+m.level+' · '+(m.shiny?shineMark(m)+' 闪光':'普通')));if(nurserySet().has(m.uid))n.append(el('span','sim-nursery','培育室'));const badges=el('span','sim-mon-types');for(const type of m.types||[]){const badge=el('span','sim-type-label',typeNames[type]||type);badge.style.backgroundColor=typePalette[type]||'#b8b8d0';badge.style.color=type==='ghost'?'#fff':'#161922';badges.append(badge);}if(badges.children.length)n.append(badges);if(String(m.uid).startsWith('plan-')&&m.shiny&&Number.isFinite(m.shinyBonus))n.append(el('small','','图鉴 +'+m.shinyBonus+'%'));if(m.planTaste){const labels={atk:'辣',def:'酸',spa:'涩',spd:'苦',spe:'甜'},stats={atk:'物攻',def:'物防',spa:'特攻',spd:'特防',spe:'速度'},{up,down}=m.planTaste;const tag=el('small','pc-plan-flavor',labels[up]+'↑ '+labels[down]+'↓');tag.title=stats[up]+' +20% · '+stats[down]+' −20%';n.append(tag);}else if(m.actualTaste!==undefined){
  const names={atk:'辣',def:'酸',spa:'涩',spd:'苦',spe:'甜'},stats={atk:'物攻',def:'物防',spa:'特攻',spd:'特防',spe:'速度'};
  const line=el('small','pc-actual-taste');line.style.cssText='display:flex;flex-wrap:wrap;justify-content:center;gap:0 5px;line-height:1.35';
- if(!m.actualTaste?.length)line.textContent=m.actualTaste?'无口味':'口味未知';
+ if(!m.actualTaste?.length){line.textContent=m.actualTaste?'无口味':'口味未知';if(!m.actualTaste&&m.lent)line.title='未取得好友口味，已按无加成估算。请刷新好友后重新模拟。'}
  else{
    const pct=n=>(n>0?'+':'')+n+'%';
    for(const [key,n]of m.actualTaste){const part=el('span','',names[key]+pct(n));part.style.whiteSpace='nowrap';line.append(part)}
@@ -4959,7 +4961,7 @@ function modalIsVisible(el){
  const fold=VIEW.el('details','pc-more'),body=VIEW.el('div','pc-fold-body');
  fold.append(VIEW.el('summary','',title),body);after.after(fold);body.append(...nodes);return fold
 }
-const VIEW=createSimulatorView();const PREF='pokecatch.battle-simulator.position.v1';const VERSION='4.61.3';
+const VIEW=createSimulatorView();const PREF='pokecatch.battle-simulator.position.v1';const VERSION='4.61.4';
  function englishUI(parent){
  const table={"星轨演算室": "Star Lab", "演算室": "Star Lab", "只读分析": "Analysis", "保留浏览位置": "Keep scroll position", "刷新": "Refresh", "收起": "Collapse", "联系 QQ 群": "QQ group", "团队首领": "Bosses", "地下通道": "Underground", "糖果工厂": "Candy Factory", "宝可方块": "Pokéblocks", "对战塔": "Battle Tower", "自动推荐仅用游戏收藏": "Favorites only", "模拟线程（冲刺最多 2）": "Workers (sprint cap 2)", "模拟线程": "Workers", "自动 ·": "Auto ·", "线程": " workers", "挑战类型": "Challenge", "首领挑战·按地区": "Regional bosses", "精英联盟·连续挑战": "Elite League", "团体战·自己2只＋队友4只": "Raid · 2 own + 4 allies", "阿尔宙斯·每周副本（捕捉战）": "Arceus · Weekly catch", "阿尔宙斯·护盾阶段（输出估算）": "Arceus · Shield damage", "传说超级团体战": "Legendary Mega Raid", "区域关卡 Mega 首领战": "Regional Mega Boss", "难度": "Difficulty", "捕捉阶段（普通）": "Normal · Catch", "精英": "Elite", "闪光阶段": "Shiny", "固定（无阶位）": "Fixed", "地区": "Region", "关都": "Kanto", "城都": "Johto", "丰缘": "Hoenn", "神奥": "Sinnoh", "合众": "Unova", "卡洛斯": "Kalos", "首领": "Boss", "请先读取副本": "Load bosses first", "精度": "Accuracy", "快速": "Quick", "每队": "Per team ", "标准": "Standard", "稳定": "Stable", "精确": "Precise", "队伍来源": "Team source", "自动推荐队伍": "Recommend teams", "自选队伍": "Custom team", "读取副本": "Load bosses", "开始模拟": "Simulate", "继续深挖": "Refine", "停止": "Stop", "队伍筛选与工具": "Filters and tools", "批量模拟与自动冲刺": "Batch and auto sprint", "批量范围": "Batch scope", "全部地区": "All regions", "当前地区": "Current region", "批量挑战": "Batch mode", "精英推进：已开放的下一阶": "Elite · Next open tier", "普通＋精英：按进度": "Normal + Elite", "研究全部：使用所选难度": "All · Selected difficulty", "冲刺最低胜率": "Minimum win rate", "边算边冲刺": "Sprint while simulating", "允许派遣中的精灵参加模拟（仅研究，不召回）": "Include deployed Pokémon in simulations only", "自动选队排除未满100级的0～2阶精灵": "Exclude ranks 0–2 below Lv.100", "启用培育屋精灵": "Include daycare", "自动装卸 Mega 石": "Auto equip or remove Mega Stones", "核对 Mega 石": "Check Mega Stones", "手动联网读取好友候选": "Fetch friend teams", "读取团体战首领（2+4）": "Load raids (2+4)", "停止自动冲刺": "Stop sprint", "自动冲刺": "Auto sprint", "挑战进度": "Progress", "批量模拟": "Batch simulation", "停止批量": "Stop batch", "清空已算结果": "Clear results", "推荐队伍": "Best team", "备选方案": "Alternative", "样本胜率": "Sample win rate", "预计胜局用时": "Time per win", "全自动上阵": "Fill team", "写入配队": "Save team", "死亡率": "Faint rate", "上轮首选": "Previous winner", "原队本轮": "Retest", "本轮首选": "New winner", "无匹配复验": "No retest", "今日已完成，可复盘": "Completed today · replay available", "上次挑战": "Last raid", "已收服": "Caught", "当前": "Current", "游荡": "Roaming", "直挑": "Direct", "传说": "Legendary", "惩戒形态": "Confined", "解放形态": "Unbound", "胡帕": "Hoopa", "起源形态": "Origin", "别种形态": "Altered", "普通形态": "Normal form", "焰白酋雷姆": "White Kyurem", "暗黑酋雷姆": "Black Kyurem", "十队研究室": "Team planner", "原版通道工具": "Classic tools", "六图独立推荐": "Six-map recommendations", "六图": "Six maps", "单坑推荐": "Single map", "全天规划": "Day plan", "四队联算": "Joint planner", "核对派遣": "Check trips", "地图顺序": "Map order", "手动锁队": "Lock team", "预案管理": "Plans", "水淹": "Flooded", "远古": "Ancient", "幽暗": "Dark", "火山": "Volcanic", "水晶": "Crystal", "坑道": "Galleries", "复验次数": "Trials", "保留冒险队": "Protect main team", "仅收藏": "Favorites", "重读存档": "Reload save", "计算全天方案": "Plan day", "上阵此队": "Fill this team", "只设起点": "Set floor only", "派遣结果与掉落": "Trip results and loot", "推荐": "Recommended", "上阵": "Fill team", "样本": "samples", "局": " trials", "阶": " tier", "模拟": "Simulation", "胜率": "Win rate", "队伍": "Team", "计算": "Calculate", "队员": "Members", "展开": "Expand", "开始": "Start", "取消": "Cancel", "保存": "Save", "确认": "Confirm", "读取": "Load", "选项": "Options", "结果": "Results", "已通过": "Cleared", "未通过": "Failed", "锁定": "Lock", "解锁": "Unlock", "装备": "Equip", "个体": "Individual", "派遣中": "Deployed", "层出发": "Start floor", "均层": "Avg floor", "层": " floors", "秒": "s"};
  const re=new RegExp(Object.keys(table).sort((a,b)=>b.length-a.length).join('|'),'g');

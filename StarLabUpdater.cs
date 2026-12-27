@@ -21,7 +21,7 @@ using System.Web.Script.Serialization;
 using System.Windows.Forms;
 [assembly: AssemblyTitle("星轨覆盖更新")]
 [assembly: AssemblyProduct("星轨演算室")]
-[assembly: AssemblyVersion("1.0.0.0")]
+[assembly: AssemblyVersion("1.1.0.0")]
 
 namespace StarLabUpdate {
     sealed class Release {
@@ -30,7 +30,9 @@ namespace StarLabUpdate {
         internal string[] Mirrors;
     }
     static class Engine {
-        internal static readonly string[] Files={"background.js","boss.js","host.html","host.js","panel.js","under.js","安装说明.txt","manifest.json"};
+        internal static readonly string[] Legacy={"background.js","boss.js","host.html","host.js","panel.js","under.js","安装说明.txt","manifest.json"};
+        internal static readonly string[] Files=Legacy.Take(Legacy.Length-1).Concat(new[]{"friend.js","manifest.json"}).ToArray();
+        internal static string[] Required(Version version) {return version>=new Version(4,61,4)?Files:Legacy;}
         internal static readonly string[] Bases={"https://lib.daliulian.top/","https://raw.githubusercontent.com/lamiasen3-cell/-/main/"};
         const int MaxFile=12*1024*1024, MaxAll=32*1024*1024;
         static readonly UTF8Encoding Utf8=new UTF8Encoding(false,true);
@@ -67,10 +69,14 @@ namespace StarLabUpdate {
                 Require(js.Serialize(d["permissions"])=="[\"offscreen\"]",changed);
                 Require(js.Serialize(d["host_permissions"])==js.Serialize(Bases.Select(x=>new Uri(x).GetLeftPart(UriPartial.Authority)+"/*").ToArray()),changed);
                 var scripts=d["content_scripts"] as ArrayList;
-                Require(scripts!=null && scripts.Count==1,changed);
+                Require(scripts!=null && scripts.Count==(Required(version)==Files?2:1),changed);
                 var c=scripts[0] as Dictionary<string,object>;
                 string[] matches={"https://pokecatch-online.app/*","https://*.pokecatch-online.app/*","https://pokecatch-online.netlify.app/*","https://pokecatch-online.pages.dev/*","https://*.pokecatch-online.pages.dev/*"};
                 Require(c!=null && c.Count==3 && Get(c,"run_at")=="document_idle" && c.ContainsKey("js") && js.Serialize(c["js"])=="[\"panel.js\"]" && c.ContainsKey("matches") && js.Serialize(c["matches"])==js.Serialize(matches),changed);
+                if(scripts.Count==2) {
+                    var page=scripts[1] as Dictionary<string,object>;
+                    Require(page!=null && page.Count==4 && Get(page,"run_at")=="document_start" && Get(page,"world")=="MAIN" && page.ContainsKey("js") && js.Serialize(page["js"])=="[\"friend.js\"]" && page.ContainsKey("matches") && js.Serialize(page["matches"])==js.Serialize(matches),changed);
+                }
             }
             return version;
         }
@@ -97,7 +103,7 @@ namespace StarLabUpdate {
             var h=new HttpClientHandler { AllowAutoRedirect=false, UseCookies=false, UseDefaultCredentials=false,
                 AutomaticDecompression=DecompressionMethods.GZip|DecompressionMethods.Deflate };
             var client=new HttpClient(h) { Timeout=TimeSpan.FromSeconds(100) };
-            client.DefaultRequestHeaders.UserAgent.ParseAdd("StarLabUpdater/1.0");
+            client.DefaultRequestHeaders.UserAgent.ParseAdd("StarLabUpdater/1.1");
             client.DefaultRequestHeaders.CacheControl=new System.Net.Http.Headers.CacheControlHeaderValue {NoCache=true,NoStore=true};
             return client;
         }
@@ -155,11 +161,12 @@ namespace StarLabUpdate {
             var result=new Dictionary<string,byte[]>(StringComparer.Ordinal);
             using(var mem=new MemoryStream(bytes))
             using(var z=new ZipArchive(mem,ZipArchiveMode.Read)) {
-                Require(z.Entries.Count==Files.Length,"包内文件数量变化，请手动核对。");
+                var expected=Required(release.Version);
+                Require(z.Entries.Count==expected.Length,"包内文件数量变化，请手动核对。");
                 long total=0;
                 foreach(var e in z.Entries) {
                     var name=e.FullName;
-                    Require(Files.Contains(name) && !result.ContainsKey(name),"压缩包文件名异常或重复。");
+                    Require(expected.Contains(name) && !result.ContainsKey(name),"压缩包文件名异常或重复。");
                     Require(e.Length>0 && e.Length<=MaxFile && (total+=e.Length)<=MaxAll,"解压大小不符合要求。");
                     var data=new byte[(int)e.Length];
                     using(var stream=e.Open()) {
@@ -196,14 +203,14 @@ namespace StarLabUpdate {
             }
             return dest;
         }
-        static void Replace(string destination,byte[] bytes) {
+        static void Replace(string destination,byte[] bytes,bool create=false) {
             string temp=Path.Combine(Path.GetDirectoryName(destination), "StarLab-"+Guid.NewGuid().ToString("N")+".tmp");
             bool created=false;
             try {
                 using(var s=new FileStream(temp,FileMode.CreateNew,FileAccess.Write,FileShare.None)) {
                     created=true;s.Write(bytes,0,bytes.Length);s.Flush(true);
                 }
-                File.Replace(temp,destination,null);
+                if(create)File.Move(temp,destination);else File.Replace(temp,destination,null);
                 created=false;
             } finally {
                 if(created)try{File.Delete(temp);}catch(IOException){}
@@ -220,7 +227,12 @@ namespace StarLabUpdate {
                     var old=Installed(folder);Require(expected==old,"原目录中的版本已变化，请重新检查。");
                     Require(release.Version>old,"当前版本无需覆盖。");
                     var original=new Dictionary<string,byte[]>();
-                    foreach(var name in Files) {
+                    var current=Required(old);var target=Required(release.Version);
+                    foreach(var name in target.Except(current)) {
+                        var file=Path.Combine(folder,name);
+                        Require(!Directory.Exists(file) && (!File.Exists(file) || ReadFile(file).SequenceEqual(updates[name])),name+" 已存在且与新版不同，请先备份并移出该文件。");
+                    }
+                    foreach(var name in current) {
                         string f=Path.Combine(folder,name);
                         original[name]=ReadFile(f);
                         Require((File.GetAttributes(f)&FileAttributes.ReadOnly)==0,"文件为只读："+name);
@@ -229,15 +241,19 @@ namespace StarLabUpdate {
                     var backup=Backup(folder,old,original);
                     var done=new Stack<string>();
                     try {
-                        foreach(var name in Files) {
-                            if(original[name].SequenceEqual(updates[name])) continue;
+                        foreach(var name in target) {
+                            if(original.ContainsKey(name) && original[name].SequenceEqual(updates[name])) continue;
                             status("正在替换 "+name);
                             CheckDir(folder);
                             var path=Path.Combine(folder,name);
+                            if(!original.ContainsKey(name)) {
+                                if(File.Exists(path) && ReadFile(path).SequenceEqual(updates[name]))continue;
+                                Replace(path,updates[name],true);done.Push(name);continue;
+                            }
                             Require(original[name].SequenceEqual(ReadFile(path)),name+" 在更新中被修改。");
                             Replace(path,updates[name]);done.Push(name);
                         }
-                        foreach(var name in Files)
+                        foreach(var name in target)
                             Require(updates[name].SequenceEqual(ReadFile(Path.Combine(folder,name))),"写入后核对失败。");
                         return backup;
                     } catch(Exception error) {
@@ -245,6 +261,7 @@ namespace StarLabUpdate {
                         foreach(var name in done)try {
                             CheckDir(folder);var f=Path.Combine(folder,name);
                             Require(ReadFile(f).SequenceEqual(updates[name]),"文件已被其他程序修改");
+                            if(!original.ContainsKey(name)){File.Delete(f);continue;}
                             Replace(f,original[name]);
                             Require(ReadFile(f).SequenceEqual(original[name]),"还原失败");
                         }catch(Exception){restored=false;}
