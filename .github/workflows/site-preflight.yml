@@ -1,39 +1,28 @@
-name: Preserve verified public download files
+name: Test static Worker build
 on:
   push:
     branches: [site-preflight-4621]
-    paths: ['.github/workflows/site-preflight.yml']
 permissions:
-  contents: write
+  contents: read
 jobs:
-  archive:
+  check:
     runs-on: ubuntu-latest
     timeout-minutes: 4
     steps:
       - uses: actions/checkout@v4
-      - name: Copy only checksum-matched public scripts to migration branch
-        run: |
-          set -eu
-          mkdir -p site-snapshot
-          cd site-snapshot
-          cat > checksums <<'EOF'
-          da2bd855c14b70b9e6a854833071f045ea693c9571e2871b47407eb8e0b60ff9  old/4.61.4/pokecatch-zh.user.js
-          fe5bd55de6eb47d780902178761cfa432b0f1641a7c8041400a24d353655a41a  old/4.61.3/pokecatch-zh.user.js
-          d5341e6c53ab8c3eeedd98b5c9ecfc43e7bfc6c7ba9dce7f42de823061ca22f2  old/4.61.2/pokecatch-zh.user.js
-          f7f5049525610d916e36003e57e72d54578a1e2febd5babdcbce2e03de355ce3  old/4.61.1/pokecatch-zh.user.js
-          03ba7c5dc9bbda48442adcdb630b99b04eaaaad4cb10c940b35b47409a6dd964  old/4.60.37.41.11/pokecatch-zh.user.js
-          e6bb79e3bfe5e0b542ec898fc7c44cc61248519b373d03178aef04cf3d4d07d3  old/4.60.37.41.9/pokecatch-zh.user.js
-          4f4770c91e7fd76f85f63c34dbf9593987c1254cae202c4affea24766ac1cda5  old/4.60.37/pokecatch-zh.user.js
-          f82e28c5d6184fdf83e1dfd94e07e469b042a3b6bfc42bc017f6e5fd3b5a9bcd  old/4.56.0/pokecatch-zh.user.js
-          4c72e3506223cd3232c5745e9dce64deb87a81f9f2c34bececa2cc53fb134b79  pokecatch-zh.meta.js
-          4a32a5bc01c748dd03dea67686de7642f547eb2af20cce118da65a86ad8d33e2  pokecatch-en.meta.js
-          41c1bdf13947f23ff3d38f2eaf3c53c41ed6fad33482fa7e5e3d9c853893171a  pokecatch-zh.user.js
-          fef94e6fb1bbbfba7231b524d0d03fa8640cb49d8287de7bad2911ff404ab08a  pokecatch-en.user.js
-          EOF
-          while read -r sha file; do
-            curl -fsS --retry 2 --max-time 25 --max-filesize 10000000 --create-dirs "https://lib.daliulian.top/$file" -o "$file"
-          done < checksums
-          sha256sum -c checksums
-          git add -- '*.js' old/
-          git -c user.name='github-actions[bot]' -c user.email='41898282+github-actions[bot]@users.noreply.github.com' commit -m "Preserve public script downloads for Cloudflare migration"
-          git push origin HEAD:site-preflight-4621
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+      - run: python3 website/build.py
+      - run: |
+          node - <<'JS'
+          const fs=require("fs");
+          for(const page of ["dist/index.html","dist/update.html"]){
+            for(const [,src] of fs.readFileSync(page,"utf8").matchAll(/<script>([\s\S]*?)<\/script>/g)) new Function(src);
+          }
+          JS
+          sha256sum dist/StarLab-Chrome-4.62.1.zip
+          ls -R dist
+      - run: npx --yes wrangler@4 deploy --dry-run

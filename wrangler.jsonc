@@ -1,0 +1,11 @@
+{
+  "name": "pokecatch-updates",
+  "compatibility_date": "2026-12-01",
+  "build": {
+    "command": "python3 website/build.py"
+  },
+  "assets": {
+    "directory": "./dist",
+    "html_handling": "auto-trailing-slash"
+  }
+}

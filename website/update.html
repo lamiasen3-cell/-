@@ -1,0 +1,140 @@
+<!doctype html>
+<html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="referrer" content="no-referrer"><meta http-equiv="Content-Security-Policy" content="default-src 'none'; connect-src 'self'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; base-uri 'none'; form-action 'none'">
+<title>更新星轨演算室</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#0b1427;color:#eff6ff;font:16px/1.7 system-ui,"Microsoft YaHei",sans-serif;min-height:100vh;background-image:radial-gradient(ellipse at 74% 6%,#173d51 0,transparent 44%)}main{max-width:740px;margin:auto;padding:36px 20px 70px}nav,.row{display:flex;align-items:center;gap:12px;flex-wrap:wrap}nav{justify-content:space-between;font-size:14px;margin-bottom:40px}nav strong{letter-spacing:.15em;color:#9cead4}a{color:#9cead4;text-underline-offset:4px}h1{margin:0;font-size:clamp(28px,5vw,39px);line-height:1.3}h2{margin:0 0 8px;font-size:19px}p{margin:8px 0 16px;color:#c9d7e9}article{padding:clamp(16px,4vw,26px);border:1px solid #3a5268;border-radius:16px;margin:20px 0;background:#152237}button,.button{display:inline-flex;align-items:center;justify-content:center;padding:11px 17px;border-radius:9px;background:#253b54;color:#edfaff;border:1px solid #456078;text-decoration:none;line-height:1.45;font-family:inherit;font-size:15px;font-weight:700;cursor:pointer}button:hover,.button:hover{filter:brightness(1.15)}.primary{background:#83ebcc;border-color:#83ebcc;color:#072529}button:disabled{opacity:.54;cursor:default}small{display:block;color:#aebed4;margin-top:14px}#version{color:#ffd584;font-weight:600;margin:12px 0}#status{color:#a9f5dc;overflow-wrap:anywhere;white-space:pre-line}#status.bad{color:#ffb395}#status:empty{display:none}#replace{margin-top:16px;border-top:1px solid #3a5268;padding-top:14px}code{color:#a8efd8;overflow-wrap:anywhere}ol{padding-left:24px;margin:8px 0;color:#cad8ee}li{margin-bottom:7px}[hidden]{display:none!important}@media(max-width:490px){main{padding:20px 14px}nav{margin-bottom:28px}.row>*{flex:1 1 auto}}
+</style></head>
+<body><main>
+<nav><strong>✦ 星轨演算室</strong><a href="/">所有版本与安装说明</a></nav>
+<h1 id="heading">更新独立版</h1>
+<div id="version">独立版 v@@VERSION@@</div>
+<p>支持地下通道十二图与收益预测，改进好友口味读取。游戏内会主动提示后续更新。</p>
+<section id="ext">
+<article>
+<h2>保留原来的插件目录</h2>
+<p>先保存游戏并停止模拟和监测。选择浏览器正在加载的星轨文件夹，里面应直接包含 <code>manifest.json</code>。网页只在本机读取和校验扩展文件。</p>
+<button type="button" class="primary" id="pick">选择原插件文件夹</button>
+<p role="status" aria-live="polite" id="status"></p>
+<div id="replace" hidden><p>确认后先在原目录的「星轨备份」中保存旧版，再覆盖清单里的扩展文件。其他文件和游戏存档保持原样。请保持本页打开。</p><div class="row"><button id="apply" class="primary">备份并覆盖</button><button id="cancel">取消</button></div></div>
+<small>需在支持目录读写的电脑浏览器上操作。浏览器可能要求单独授权，或限制脚本文件写入。若无法使用，请选下方下载方式。</small>
+</article>
+<article><h2>手动下载</h2><p>纯 ZIP 可直接解压覆盖。Windows 版含同一份插件和本地更新器，程序未签名。</p>
+<div class="row"><a class="button" href="/StarLab-Chrome-@@VERSION@@.zip" download>纯 ZIP</a><a class="button" href="/StarLab-Windows-4.62.0.zip" download>Windows 覆盖更新包 4.62.0</a></div></article>
+<h2>覆盖后还差两步</h2><ol><li>打开 <code>chrome://extensions</code> 或 <code>edge://extensions</code>，找到星轨，点击「重新加载」。</li><li>刷新游戏，确认版本号。点「刷新好友」再重新模拟。</li></ol>
+</section>
+<section id="tm" hidden><article><h2>通过脚本管理器安装</h2><p>打开安装页，在篡改猴中核对脚本名称和版本，确认更新后刷新游戏。若浏览器直接下载文件，请在脚本管理器中导入。</p>
+<a class="button primary" href="/pokecatch-zh.user.js">打开油猴安装页</a></article><a href="?edition=extension">需要更新独立版？</a></section>
+<p><a id="switch" href="?edition=script">需要更新油猴版？</a></p>
+</main><script>
+'use strict';
+const $=k=>document.getElementById(k),params=new URLSearchParams(location.search),isTM=params.get('edition')==='script';
+const version='@@VERSION@@',expected='@@SHA@@',files=@@FILES@@,names=Object.keys(files),legacy=names.filter(n=>n!=='friend.js'),valid=v=>typeof v==='string'&&/^[1-9]\d{0,4}(?:\.(?:0|[1-9]\d{0,4})){2}$/.test(v)&&v.split('.').every(n=>+n<=65535);
+const cmp=(x,y)=>{const a=x.split('.'),b=y.split('.');for(let i=0;i<3;i++){const d=+a[i]-b[i];if(d)return d}return 0};
+const check=(ok,msg)=>{if(!ok)throw Error(msg)},sha=async buf=>Array.from(new Uint8Array(await crypto.subtle.digest('SHA-256',buf)),n=>n.toString(16).padStart(2,'0')).join('');
+const status=(s,bad=false)=>{$('status').textContent=s;$('status').className=bad?'bad':''};
+$('tm').hidden=!isTM;$('ext').hidden=$('switch').hidden=isTM;
+if(isTM){$('heading').textContent='更新油猴版';$('version').textContent='中文油猴版 v4.62.0'}
+const from=params.get('from');
+if(valid(from))$('version').textContent='当前 v'+from+'　'+(cmp(from,version)<0?'→ 新版 v'+version:cmp(from,version)===0?'已是最新版':'本机版本较高，请勿降级');
+let selected=null,busy=false;
+async function read(dir,name){
+ const h=await dir.getFileHandle(name),f=await h.getFile();
+ check(f.size>0&&f.size<8*1024*1024,'文件大小异常，请核对插件目录。');
+ const data=await f.arrayBuffer();return {data,hash:await sha(data)}
+}
+async function exists(dir,name){
+ try{await dir.getFileHandle(name);return true}catch(e){if(e.name==='NotFoundError')return false;throw e}
+}
+function manifest(data){
+ const d=JSON.parse(new TextDecoder().decode(data));
+ check(d.name==='星轨演算室 · 独立后台版'&&d.manifest_version===3&&d.background?.service_worker==='background.js'&&d.content_scripts?.[0]?.js?.[0]==='panel.js'&&d.version===d.version_name&&valid(d.version),'请选择原星轨独立版文件夹。');
+ return d.version
+}
+async function inspect(dir){
+ const root=await read(dir,'manifest.json'),v=manifest(root.data);
+ check(cmp(v,'4.61.0')>=0,'旧版文件结构不同，请用纯 ZIP 手动更新。');
+ check(cmp(v,version)<0,cmp(v,version)===0?'该文件夹已经是最新版。请重新加载扩展、刷新游戏。':'此目录版本更高，已停止降级。');
+ const originals=new Map([['manifest.json',root]]);
+ for(const n of cmp(v,'4.61.4')>=0?names:legacy)if(n!=='manifest.json')originals.set(n,await read(dir,n));
+ if(!originals.has('friend.js'))check(!await exists(dir,'friend.js'),'原目录包含同名 friend.js，请先核对文件。');
+ return {dir,v,originals}
+}
+async function download(){
+ const res=await fetch('/StarLab-Chrome-'+version+'.zip',{cache:'no-store',credentials:'omit',redirect:'error'});check(res.ok,'下载失败，请重试。');
+ const zip=await res.arrayBuffer();check(await sha(zip)===expected,'下载包校验不符，未修改文件。');
+ const parts=new Map();
+ for(const n of names){
+  const [offset,size,method,digest]=files[n];let data=zip.slice(offset,offset+size);
+  if(method===8)data=await new Response(new Blob([data]).stream().pipeThrough(new DecompressionStream('deflate-raw'))).arrayBuffer();
+  check(await sha(data)===digest,'文件核对失败，未修改文件。');parts.set(n,data)
+ }
+ check(manifest(parts.get('manifest.json'))===version,'版本不匹配。');return parts
+}
+async function save(dir,n,data,hash,prior,changed){
+ if(prior)check((await read(dir,n)).hash===prior,'原文件已发生变化，停止更新。');
+ else check(!await exists(dir,n),'同名文件已存在，停止更新。');
+ const h=await dir.getFileHandle(n,{create:!prior});
+ let stream;
+ try{
+  stream=await h.createWritable();await stream.write(data);await stream.close();changed?.()
+ }catch(e){
+  if(stream)try{await stream.abort()}catch{}
+  if(!prior)try{if(!(await h.getFile()).size)await dir.removeEntry(n)}catch{}
+  throw e
+ }
+ check((await read(dir,n)).hash===hash,'写入校验失败。')
+}
+async function install(plan,parts){
+ const {dir,originals,v}=plan;
+ for(const [n,old] of originals)check((await read(dir,n)).hash===old.hash,'原文件已改变，请重新选择。');
+ const top=await dir.getDirectoryHandle('星轨备份',{create:true}),sub='网页-'+v+'-'+Date.now()+'-'+crypto.randomUUID().slice(0,6),backup=await top.getDirectoryHandle(sub,{create:true}),done=[];
+ const note='备份位置为「星轨备份 / '+sub+'」。';
+ for(const [n,item] of originals)await save(backup,n,item.data,item.hash,null);
+ try{
+  for(const n of names){
+   const prior=originals.get(n),next=files[n][3];
+   if(prior?.hash===next)continue;
+   status('备份完成，正在更新 '+n);
+   await save(dir,n,parts.get(n),next,prior?.hash,()=>done.push(n))
+  }
+  for(const n of names)check((await read(dir,n)).hash===files[n][3],'最终校验失败。');
+  return note
+ }catch(e){
+  let clean=true;
+  for(const n of done.reverse()){
+   try{
+    const before=originals.get(n);if(!before&&!await exists(dir,n))continue;
+    const hash=(await read(dir,n)).hash;
+    if(before?.hash===hash)continue;
+    if(hash!==files[n][3]){clean=false;continue}
+    if(before)await save(dir,n,before.data,before.hash,hash);else await dir.removeEntry(n)
+   }catch{clean=false}
+  }
+  throw Error((clean?'写入未完成，旧版已保留。请改用纯 ZIP 或 Windows 更新器。':'未能完整还原，请先用备份恢复，暂勿加载。')+note)
+ }
+}
+function reset(){selected=null;$('replace').hidden=true}
+function lock(on){busy=on;for(const k of ['pick','apply','cancel'])$(k).disabled=on}
+function reason(e){return e.name==='AbortError'?'已取消操作。':e.name==='NotFoundError'?'目录中缺少文件。请选择含有 manifest.json 的原插件文件夹。':e.name==='NotAllowedError'||e.name==='SecurityError'?'浏览器未授权，未完成覆盖。请改用纯 ZIP 或 Windows 更新器。':e.message}
+$('pick').onclick=async()=>{
+ if(busy)return;reset();lock(true);
+ try{
+  const dir=await window.showDirectoryPicker({id:'star-lab-release',mode:'readwrite'});status('正在检查原目录…');
+  selected=await inspect(dir);status('已选「'+dir.name+'」　v'+selected.v+' → v'+version);$('replace').hidden=false
+ }catch(e){status(reason(e),true)}finally{lock(false)}
+};
+$('cancel').onclick=()=>{if(!busy){reset();status('已取消，原目录未修改。')}};
+$('apply').onclick=async()=>{
+ if(!selected||busy)return;lock(true);const plan=selected;
+ try{
+  if(plan.dir.requestPermission)check(await plan.dir.requestPermission({mode:'readwrite'})==='granted','没有目录写入权限。');
+  status('正在下载并核对新版…');const parts=await download();status('正在备份原目录…');
+  const run=()=>install(plan,parts),result=navigator.locks?await navigator.locks.request('star-lab-upgrade',{ifAvailable:true},l=>{check(l,'另一个页面正在更新，请稍后再试。');return run()}):await run();
+  status('已更新至 v'+version+'。请重新加载扩展，再刷新游戏。\n'+result)
+ }catch(e){status(reason(e),true)}finally{reset();lock(false)}
+};
+window.addEventListener('beforeunload',e=>{if(busy){e.preventDefault();e.returnValue=''}});
+if(!isTM&&(!window.isSecureContext||!window.showDirectoryPicker||!window.DecompressionStream||window.top!==window)){
+ $('pick').hidden=true;status('当前浏览器不支持网页覆盖，请使用下方下载方式。')
+}
+</script></body></html>
