@@ -1,6 +1,13 @@
 # 星轨演算室
 
-[国内下载站](https://lib.daliulian.top/) · [Windows 覆盖更新包](https://raw.githubusercontent.com/lamiasen3-cell/-/main/StarLab-Windows-4.62.0.zip) · [纯 ZIP](https://raw.githubusercontent.com/lamiasen3-cell/-/main/StarLab-Chrome-4.62.0.zip) · [油猴脚本](https://raw.githubusercontent.com/lamiasen3-cell/-/main/pokecatch-zh.user.js)
+[国内下载站](https://lib.daliulian.top/) · [Windows 覆盖更新包 4.62.0](https://raw.githubusercontent.com/lamiasen3-cell/-/main/StarLab-Windows-4.62.0.zip) · [纯 ZIP](https://raw.githubusercontent.com/lamiasen3-cell/-/main/StarLab-Chrome-4.62.1.zip) · [油猴脚本](https://raw.githubusercontent.com/lamiasen3-cell/-/main/pokecatch-zh.user.js)
+
+## 4.62.1 地下通道智能排班（Chrome / Edge）
+
+- 上次排班未通过校验时，保留阵容和原模拟结果供查看，并标明待复验原因。待复验队伍不会参与上阵或自动派遣。
+- 减少因训练师外观和数据字段顺序变化引起的重复复验。存储空间不足时，优先清理当前训练师的地下通道初筛缓存。
+- 调整窄面板下的地图、按钮和队伍卡片布局。
+- 本次更新适用于上方的纯 ZIP。Windows 整合包仍为 4.62.0。
 
 ## 4.62.0 地下通道十二图与版本提醒
 
