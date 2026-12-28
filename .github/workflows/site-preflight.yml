@@ -14,9 +14,11 @@ jobs:
           for page in index.html update.html starlab-chrome.json; do
             url="https://lib.daliulian.top/$page"
             if [ "$page" = index.html ]; then url="https://lib.daliulian.top/"; fi
-            curl -fsS --retry 1 --max-time 20 --max-filesize 1048576 "$url" -o "$page"
+            curl -fsSL --max-redirs 3 --proto '=https' --max-time 25 --max-filesize 1048576 "$url" -o "$page"
             sha256sum "$page"
-            grep -Eo '[a-zA-Z0-9._-]+\.(js|zip|html|json|css|png|ico|svg)' "$page" | sort -u
-            echo "Public page snapshot: $page"
-            gzip -nc "$page" | base64 -w 3000 | sed 's/^/page: /'
+            python - "$page" <<'PY'
+          import json,sys
+          s=open(sys.argv[1],'rb').read().decode()
+          for i in range(0,len(s),500): print("HTML_"+sys.argv[1]+" "+json.dumps(s[i:i+500],ensure_ascii=False))
+          PY
           done
