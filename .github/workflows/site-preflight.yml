@@ -11,10 +11,10 @@ jobs:
       - name: Verify public site and list download references
         run: |
           set -eu
-          for path in /old/4.61.4/pokecatch-zh.user.js /old/4.61.3/pokecatch-zh.user.js /old/4.61.2/pokecatch-zh.user.js /old/4.61.1/pokecatch-zh.user.js /old/4.60.37.41.11/pokecatch-zh.user.js /old/4.60.37.41.9/pokecatch-zh.user.js /old/4.60.37/pokecatch-zh.user.js /old/4.56.0/pokecatch-zh.user.js /pokecatch-zh.meta.js /pokecatch-en.meta.js /pokecatch-zh.user.js /pokecatch-en.user.js; do
-            if curl -fsS --retry 1 --max-time 12 --max-filesize 10000000 "https://lib.daliulian.top$path" -o public.js; then
-              echo "$path $(sha256sum public.js) $(git hash-object public.js) $(wc -c < public.js)"
-            else
-              echo "Missing $path"
-            fi
-          done
+          curl -fsS --max-time 20 --max-filesize 5000000 https://lib.daliulian.top/night.png -o night.png
+          file night.png
+          git hash-object night.png
+          wc -c night.png
+          if [ "$(wc -c < night.png)" -lt 490000 ]; then base64 -w 3000 night.png | sed 's/^/PNG: /'; fi
+          curl -fsSL --max-time 15 https://lib.daliulian.top/update.html -o update.html
+          sha256sum update.html
