@@ -1,16 +1,21 @@
 # 星轨演算室
 
-[国内下载站](https://lib.daliulian.top/) · [Windows 覆盖更新包](https://raw.githubusercontent.com/lamiasen3-cell/-/main/StarLab-Windows-4.61.4.zip) · [纯 ZIP](https://raw.githubusercontent.com/lamiasen3-cell/-/main/StarLab-Chrome-4.61.4.zip) · [油猴脚本](https://raw.githubusercontent.com/lamiasen3-cell/-/main/pokecatch-zh.user.js)
+[国内下载站](https://lib.daliulian.top/) · [Windows 覆盖更新包](https://raw.githubusercontent.com/lamiasen3-cell/-/main/StarLab-Windows-4.62.0.zip) · [纯 ZIP](https://raw.githubusercontent.com/lamiasen3-cell/-/main/StarLab-Chrome-4.62.0.zip) · [油猴脚本](https://raw.githubusercontent.com/lamiasen3-cell/-/main/pokecatch-zh.user.js)
 
-## 4.61.4 好友口味
+## 4.62.0 地下通道十二图与版本提醒
 
-更新后打开星轨，点「刷新好友」，再重新模拟。推荐队伍会显示好友精灵的口味加减值。「无口味」表示游戏未赋予加减值，「口味未知」表示无法确认，模拟按无加成估算。新增的 friend.js 仅在匹配的游戏页面读取编队时运行，未增加网站访问范围。
+[进入更新页](https://lib.daliulian.top/update.html) · [油猴安装说明](https://lib.daliulian.top/update.html?edition=script)
+
+- 游戏 v0.6.35 新增六图，可单独筛选。攻略图二的 12 队作为参考，实际阵容受持有、形态、好友借用、锁队和每日派遣限制。
+- 在「地下通道 → 收益工具 → 下一趟收获观星」选择地图、预期楼层和好友加成。预测按当前派遣序号计算，开晶洞及首次奖励另计，满级好友给金币、晶石和道具加成 15%。
+- 改进好友分组口味读取。更新后请刷新好友并重新模拟。未知口味按无加成估算。
+- 游戏打开时自动检查新版。点「去更新」，在支持的浏览器选择原扩展目录，确认后先备份再覆盖。完成后重新加载扩展、刷新游戏。也可下载 ZIP 或使用 Windows 更新器。
 
 ## Windows 覆盖更新
 
-扩展 4.61.4    更新器 1.1.0    适用 Windows 10 / 11，建议 .NET Framework 4.8
+扩展 4.62.0    更新器 1.1.0    适用 Windows 10 / 11，建议 .NET Framework 4.8
 
-本版修复好友口味。更新后，点「刷新好友」再重新模拟。旧更新器 1.0.0 会拦截新增文件，请先换用本包的 1.1.0。
+本版支持 v0.6.35 地下通道十二图、收益预测和游戏内新版提醒。可在 https://lib.daliulian.top/update.html 选择原目录并确认备份覆盖，也可使用本包的 Windows 更新器。更新后，点「刷新好友」再重新模拟。旧更新器 1.0.0 会拦截新增文件，请先换用本包的 1.1.0。
 
 ### 已经在用独立版
 
@@ -30,5 +35,5 @@
 
 [更新器源码和编译方法](StarLabUpdater.cs)
 
-- Windows ZIP 的 SHA-256 为 06e5f8e6717959af13d1abb31e4ea3380632c01c89b09f1e3f6a61d2bb801c46
+- Windows ZIP 的 SHA-256 为 d34290d0c95898e4c42b28686e7587c011d77ff1b491c497d41f5e9635540c0d
 - 更新器 EXE 的 SHA-256 为 4588f8418056caf5d252766eb5497c5988fe8971ac7b555df403f358c8310f41

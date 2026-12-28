@@ -2,8 +2,8 @@
 // @name PokeCatch 星轨演算室
 // @namespace local.pokecatch.battle-simulator
 // @author yybdpq · GPT、Aloha、Slime
-// @version 4.61.4
-// @description 修复推荐队伍中借用好友精灵的实际口味读取。区分无口味与口味未知，刷新好友后重新模拟生效。
+// @version 4.62.0
+// @description 适配 v0.6.35 地下通道十二图、收益预测与攻略阵容。改进好友口味读取，新增非打断式版本提醒和更新入口。
 
 // @match https://pokecatch-online.app/*
 // @match https://*.pokecatch-online.app/*
