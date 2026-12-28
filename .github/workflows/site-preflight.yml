@@ -11,14 +11,10 @@ jobs:
       - name: Verify public site and list download references
         run: |
           set -eu
-          for page in index.html update.html starlab-chrome.json; do
-            url="https://lib.daliulian.top/$page"
-            if [ "$page" = index.html ]; then url="https://lib.daliulian.top/"; fi
-            curl -fsSL --max-redirs 3 --proto '=https' --max-time 25 --max-filesize 1048576 "$url" -o "$page"
-            sha256sum "$page"
-            python - "$page" <<'PY'
-          import json,sys
-          s=open(sys.argv[1],'rb').read().decode()
-          for i in range(0,len(s),500): print("HTML_"+sys.argv[1]+" "+json.dumps(s[i:i+500],ensure_ascii=False))
-          PY
+          for path in /old/4.61.4/pokecatch-zh.user.js /old/4.61.3/pokecatch-zh.user.js /old/4.61.2/pokecatch-zh.user.js /old/4.61.1/pokecatch-zh.user.js /old/4.60.37.41.11/pokecatch-zh.user.js /old/4.60.37.41.9/pokecatch-zh.user.js /old/4.60.37/pokecatch-zh.user.js /old/4.56.0/pokecatch-zh.user.js /pokecatch-zh.meta.js /pokecatch-en.meta.js /pokecatch-zh.user.js /pokecatch-en.user.js; do
+            if curl -fsS --retry 1 --max-time 12 --max-filesize 10000000 "https://lib.daliulian.top$path" -o public.js; then
+              echo "$path $(sha256sum public.js) $(git hash-object public.js) $(wc -c < public.js)"
+            else
+              echo "Missing $path"
+            fi
           done
