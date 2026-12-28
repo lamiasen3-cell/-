@@ -14,7 +14,7 @@ jobs:
           for page in index.html update.html starlab-chrome.json; do
             url="https://lib.daliulian.top/$page"
             if [ "$page" = index.html ]; then url="https://lib.daliulian.top/"; fi
-            curl -fsS --max-time 20 --max-filesize 1048576 "$url" -o "$page"
+            curl -fsS --retry 1 --max-time 20 --max-filesize 1048576 "$url" -o "$page"
             sha256sum "$page"
             grep -Eo '[a-zA-Z0-9._-]+\.(js|zip|html|json|css|png|ico|svg)' "$page" | sort -u
             echo "Public page snapshot: $page"
